@@ -1,0 +1,44 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\hi5j2\\ClaudeCrab\\projects\\862a749b-9f24-4fb5-8855-aadb9f350a9e\\.claudecrab\\hooks\\session-start.cmd\""
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\hi5j2\\ClaudeCrab\\projects\\862a749b-9f24-4fb5-8855-aadb9f350a9e\\.claudecrab\\hooks\\pre-compact.cmd\""
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\hi5j2\\ClaudeCrab\\projects\\862a749b-9f24-4fb5-8855-aadb9f350a9e\\.claudecrab\\hooks\\post-compact.cmd\""
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\hi5j2\\ClaudeCrab\\projects\\862a749b-9f24-4fb5-8855-aadb9f350a9e\\.claudecrab\\hooks\\session-end.cmd\""
+          }
+        ]
+      }
+    ]
+  }
+}
