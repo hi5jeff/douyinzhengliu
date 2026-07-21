@@ -220,6 +220,7 @@ the project stays lean.
 
 Codes look like `S0042`; keys look like `mdbox-media`. Either is accepted.
 <!-- SKILLS_TOOL_END -->
+
 <!-- CAPABILITY_AUTOPILOT_BEGIN -->
 ## Capability autopilot — the task pulls in capabilities (MUST follow)
 
@@ -308,7 +309,6 @@ A newly enabled plugin loads on your **NEXT message** (plugins attach when a tur
 Installing NEW plugins from a marketplace runs code and is admin-only (the Plugins page) —
 this tool only toggles plugins already in the library.
 <!-- PLUGINS_TOOL_END -->
-
 <!-- MDBOX_MULTIMODAL_BEGIN -->
 ## Generating & delivering files (images, video, audio, documents)
 
