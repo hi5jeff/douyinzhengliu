@@ -7,3 +7,5 @@ venv/
 .env
 *.log
 .mcp.json
+douyin_cookie.yaml
+tmp_*.py
