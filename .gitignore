@@ -8,4 +8,9 @@ venv/
 *.log
 .mcp.json
 douyin_cookie.yaml
+douyin_cookie*.yaml
+!douyin_cookie.example.yaml
+douyin_users.db
+*.db
+.logs/
 tmp_*.py

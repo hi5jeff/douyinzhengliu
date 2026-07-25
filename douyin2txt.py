@@ -27,6 +27,67 @@ from pathlib import Path
 
 VIDEO_EXTS = {'.mp4', '.mkv', '.mov', '.webm', '.flv', '.avi', '.m4v', '.ts'}
 
+# ── OCR（抽帧 → 去重 → easyocr）─────────────────────────
+
+_OCR_READER = None
+
+def get_ocr_reader():
+    global _OCR_READER
+    if _OCR_READER is None:
+        import easyocr
+        print('🧠 加载 easyocr (ch_sim+en, cpu)')
+        _OCR_READER = easyocr.Reader(['ch_sim', 'en'], gpu=False, verbose=False)
+    return _OCR_READER
+
+
+def _phash(path: Path):
+    import cv2
+    img = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        return None
+    img = cv2.resize(img, (16, 16))
+    return img > img.mean()
+
+
+def ocr_video(video: Path, frame_interval: float) -> str:
+    """抽帧（每 frame_interval 秒 1 帧）→ 感知哈希去重 → easyocr 识别，返回拼接文字。"""
+    tmp = Path(tempfile.gettempdir())
+    tmp_mp4 = tmp / f'ocr_{uuid.uuid4().hex}{video.suffix}'
+    frames_dir = tmp / f'frames_{uuid.uuid4().hex}'
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(video, tmp_mp4)
+    try:
+        subprocess.run(
+            ['ffmpeg', '-y', '-i', str(tmp_mp4),
+             '-vf', f'fps=1/{frame_interval}', '-loglevel', 'error',
+             str(frames_dir / 'f_%04d.png')],
+            check=True,
+        )
+        frames = sorted(frames_dir.glob('*.png'))
+        if not frames:
+            return ''
+        # 感知哈希去重：相邻帧差异小于阈值则跳过
+        keep = []
+        last_h = None
+        for f in frames:
+            h = _phash(f)
+            if h is None:
+                continue
+            if last_h is None or (h != last_h).sum() > 12:
+                keep.append(f)
+                last_h = h
+        reader = get_ocr_reader()
+        parts = []
+        for f in keep:
+            res = reader.readtext(str(f), detail=0, paragraph=True)
+            txt = ' '.join(res).strip()
+            if txt:
+                parts.append(txt)
+        return '\n\n'.join(parts).strip()
+    finally:
+        tmp_mp4.unlink(missing_ok=True)
+        shutil.rmtree(frames_dir, ignore_errors=True)
+
 
 # ── f2 下载 ──────────────────────────────────────────────
 
@@ -105,7 +166,8 @@ def title_of(video: Path) -> str:
 
 
 def process_video(video: Path, out_dir: Path, model_size: str, language: str,
-                  keep_video: bool, force: bool) -> str:
+                  keep_video: bool, force: bool,
+                  ocr: bool = False, frame_interval: float = 3.0) -> str:
     """返回状态字符串：ok / skip / fail。"""
     title = title_of(video)
     md_path = out_dir / (title + '.md')
@@ -116,14 +178,19 @@ def process_video(video: Path, out_dir: Path, model_size: str, language: str,
 
     wav = None
     try:
-        wav = extract_audio(video)
-        text = transcribe(wav, model_size, language)
         desc = read_desc(video)
+        if ocr:
+            text = ocr_video(video, frame_interval)
+            section = '## 画面文字\n'
+        else:
+            wav = extract_audio(video)
+            text = transcribe(wav, model_size, language)
+            section = '## 口播转录\n'
 
         parts = [f'# {title}\n']
         if desc:
             parts.append('## 原文案\n\n' + desc + '\n')
-        parts.append('## 口播转录\n\n' + (text if text else '（无有效语音）') + '\n')
+        parts.append(section + '\n' + (text if text else '（未识别到内容）') + '\n')
         md_path.parent.mkdir(parents=True, exist_ok=True)
         md_path.write_text('\n'.join(parts), encoding='utf-8')
         print(f'✅ {md_path.name}  ({len(text)} 字)')
@@ -168,6 +235,10 @@ def main():
     ap.add_argument('--skip-download', action='store_true', help='跳过 f2 下载，只转已下好的视频')
     ap.add_argument('--keep-video', action='store_true', help='转完保留视频（默认删除）')
     ap.add_argument('--force', action='store_true', help='覆盖已存在的 md')
+    ap.add_argument('--ocr', action='store_true',
+                    help='OCR 模式：抽帧识别画面文字，不做语音转录（适合文字卡/金句视频）')
+    ap.add_argument('--frame-interval', type=float, default=3.0,
+                    help='OCR 抽帧间隔秒数，默认 3')
     args = ap.parse_args()
 
     download_dir = Path(args.download_dir)
@@ -196,7 +267,8 @@ def main():
     for i, v in enumerate(videos, 1):
         print(f'[{i}/{total}] {v.name}')
         r = process_video(v, out_dir, args.model, args.language,
-                          args.keep_video, args.force)
+                          args.keep_video, args.force,
+                          ocr=args.ocr, frame_interval=args.frame_interval)
         ok += r == 'ok'; skip += r == 'skip'; fail += r == 'fail'
 
     print('\n' + '=' * 50)
