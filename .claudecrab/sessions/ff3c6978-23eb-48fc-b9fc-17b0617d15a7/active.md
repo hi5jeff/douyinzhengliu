@@ -1,26 +1,39 @@
 # Active Session State
 
 ## Current task
-用 officecli 把 D:\AI\ella\docs\PRD.md 做成 PPT。
-输出: generated_images/ella-PRD.pptx
+抖音号 65932275658 全部视频下载 + 标题当文件名 + ASR 转文字。
+主页: https://www.douyin.com/user/MS4wLjABAAAAT_Xv34BUzX2QZrTH9tJj30qdKdOnTiVsV9I7n4fc4306bA6E6nN_TF48uGSkTJTi
+sec_uid = MS4wLjABAAAAT_Xv34BUzX2QZrTH9tJj30qdKdOnTiVsV9I7n4fc4306bA6E6nN_TF48uGSkTJTi
+下载目标目录: D:\BaiduNetdiskDownload\douyin_65932275658\
+授权: 用户确认 OK。
 
-## Plan (16 slides)
-1 Cover · 2 目录 · 3 产品灵魂 · 4 核心问题断片 · 5 四种断片(2x2) ·
-6 目标用户 · 7 产品定位 · 8 用户旅程(flow) · 9 P0基本盘 · 10 P1进阶 ·
-11 P2差异化 · 12 试用模式 · 13 非功能需求 · 14 明确不做 · 15 成功指标(KPI) · 16 路线图+结语
+## Plan
+1. pip install f2, 试下载单个作品验证链路
+2. f2 下载全部作品 (mp4 + 文案), 文件名=视频标题
+3. 复用 video2txt.py 逻辑做 ASR (faster-whisper, small, zh) → 同名 .txt
+4. 做成一个批量工具脚本 douyin_dl_txt
 
-## Design
-Palette: 深靛 241B3A / 紫 6C3FC5 / 珊瑚 FF6B6B / 浅底 F7F6FB / 文字 2D2D3A / muted 8A8AA0
-Fonts: Trebuchet MS(标题) + Calibri(正文). Motif: 珊瑚圆形数字徽章.
-Slide 33.87x19.05, margin 1.5cm.
+## 验证结论 (全通过)
+- f2 + 用户 cookie 下载成功, 文件名=视频标题, desc 文案也存
+- ASR faster-whisper small/zh 转录质量高 (5分钟视频全文转出)
+- 坑: ffmpeg 打不开中文/#/emoji 文件名 → 处理前复制成临时 ASCII 名
 
-## Build method
-写 batch JSON 文件 → officecli batch --input，分批验证。PowerShell 环境, 用 --input 文件避开引号地狱。
-
-## Decisions
-- 用 KPI 大数字卡替代图表(PRD无量化数据).
-- officecli v1.0.139 已装于 %LOCALAPPDATA%\Programs\officecli.
+## 最终需求
+- 做工具 douyin2txt.py: f2下载全部 → ASR转录 → md存 live_md2 → 删视频
+- 导出文本后视频删除不保留
+- 文本(md)存到 D:\BaiduNetdiskDownload\live_md2\douyin_65932275658\
+- cookie 配置改名 douyin_cookie.yaml 并 gitignore (勿提交 cookie)
 
 ## Status
-DONE. 16 页, validate 通过, issues=0, 16 张截图逐页目检通过(Gate 3 PASS).
-交付: generated_images/ella-PRD.pptx (47KB). 临时文件已清. 待 git commit.
+工具已提交 (commit aedc67f).
+
+### 号1 (65932275658) — 已完成
+30 视频, 成功 30, 失败 0. md 在 live_md2\douyin_65932275658 (30个). 视频已全删.
+注: 转录出的是繁体 (whisper 特性), 用户如需简体可 opencc 批量转.
+
+### 号2 (洛神传媒系列) — 运行中
+主页: MS4wLjABAAAA6TpbPajvuXx8-Xs0yHEbUhmfMniVHg1FvXObhSHY4T_1ddw12O-S7UqTx4U30yV1
+PID: .logs\douyin2txt_user2.pid (启动 38260)
+日志: .logs\douyin2txt_user2.log / .err
+下载→ D:\BaiduNetdiskDownload\douyin_user2 ; md→ live_md2\douyin_user2
+监督中: f2 下载阶段进行中

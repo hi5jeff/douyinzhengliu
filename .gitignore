@@ -13,4 +13,7 @@ douyin_cookie*.yaml
 douyin_users.db
 *.db
 .logs/
+logs/
 tmp_*.py
+
+feishu_cookie.txt
